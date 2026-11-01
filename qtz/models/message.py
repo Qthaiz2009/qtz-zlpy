@@ -39,6 +39,24 @@ class QuoteMessage:
             return None
         return cls(owner_id=str(data.get('ownerId', '')), cli_msg_id=int(data.get('cliMsgId', 0)), global_msg_id=int(data.get('globalMsgId', 0)), cli_msg_type=int(data.get('cliMsgType', 0)), ts=int(data.get('ts', 0)), msg=str(data.get('msg', '')), attach=str(data.get('attach', '')), from_d=str(data.get('fromD', '')), ttl=int(data.get('ttl', 0)), raw=data)
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'ownerId': self.owner_id,
+            'uidFrom': self.owner_id,
+            'cliMsgId': self.cli_msg_id,
+            'globalMsgId': self.global_msg_id,
+            'msgId': self.global_msg_id,
+            'cliMsgType': self.cli_msg_type,
+            'msgType': self.cli_msg_type,
+            'ts': self.ts,
+            'msg': self.msg,
+            'content': self.msg,
+            'attach': self.attach,
+            'fromD': self.from_d,
+            'ttl': self.ttl,
+            **(self.raw or {})
+        }
+
 @dataclass
 class Mention:
     uid: str
@@ -94,6 +112,17 @@ class Message:
         if isinstance(self.content, dict):
             return str(self.content.get('title') or self.content.get('params') or '')
         return ''
+
+    def to_quote_dict(self) -> dict[str, Any]:
+        base = dict(self.raw_data) if isinstance(self.raw_data, dict) else {}
+        base['uidFrom'] = base.get('uidFrom') or self.author_id
+        base['msgId'] = base.get('msgId') or self.msg_id
+        base['cliMsgId'] = base.get('cliMsgId') or self.cli_msg_id
+        base['msgType'] = base.get('msgType') or self.msg_type
+        base['ts'] = base.get('ts') or self.timestamp
+        if 'content' not in base:
+            base['content'] = self.content if isinstance(self.content, (str, dict)) else self.text
+        return base
 
 @dataclass
 class UserMessage(Message):

@@ -10,8 +10,30 @@ from ..utils import get_client_message_type, get_file_extension, remove_none_key
 from .base import BaseAPI
 logger = logging.getLogger('qtz.apis.messages')
 
-def _prepare_qmsg_attach(quote: Union[QuoteMessage, Dict[str, Any]]) -> Dict[str, Any]:
-    q_dict = quote.to_dict() if isinstance(quote, QuoteMessage) else quote
+def _extract_qdict(quote: Any) -> Dict[str, Any]:
+    if not quote:
+        return {}
+    if hasattr(quote, 'to_quote_dict'):
+        return quote.to_quote_dict()
+    if hasattr(quote, 'to_dict'):
+        return quote.to_dict()
+    if isinstance(quote, dict):
+        return quote
+    raw = getattr(quote, 'raw_data', None)
+    if isinstance(raw, dict):
+        res = dict(raw)
+        res['uidFrom'] = res.get('uidFrom') or getattr(quote, 'author_id', '')
+        res['msgId'] = res.get('msgId') or getattr(quote, 'msg_id', '')
+        res['cliMsgId'] = res.get('cliMsgId') or getattr(quote, 'cli_msg_id', '')
+        res['msgType'] = res.get('msgType') or getattr(quote, 'msg_type', '')
+        res['ts'] = res.get('ts') or getattr(quote, 'timestamp', 0)
+        if 'content' not in res:
+            res['content'] = getattr(quote, 'content', '') or getattr(quote, 'text', '')
+        return res
+    return {}
+
+def _prepare_qmsg_attach(quote: Any) -> Dict[str, Any]:
+    q_dict = _extract_qdict(quote)
     content = q_dict.get('content')
     if isinstance(content, str):
         return q_dict.get('propertyExt', {})
@@ -25,8 +47,8 @@ def _prepare_qmsg_attach(quote: Union[QuoteMessage, Dict[str, Any]]) -> Dict[str
         return res
     return {}
 
-def _prepare_qmsg(quote: Union[QuoteMessage, Dict[str, Any]]) -> str:
-    q_dict = quote.to_dict() if isinstance(quote, QuoteMessage) else quote
+def _prepare_qmsg(quote: Any) -> str:
+    q_dict = _extract_qdict(quote)
     content = q_dict.get('content')
     if q_dict.get('msgType') == 'chat.todo' and isinstance(content, dict):
         params_str = content.get('params')
@@ -134,14 +156,14 @@ class MessagesAPI(BaseAPI):
             params['toid'] = thread_id_str
             params['imei'] = self.ctx.imei
         if quote:
-            q_dict = quote.to_dict() if isinstance(quote, QuoteMessage) else quote
-            params['qmsgOwner'] = q_dict.get('uidFrom')
-            params['qmsgId'] = q_dict.get('msgId')
+            q_dict = _extract_qdict(quote)
+            params['qmsgOwner'] = q_dict.get('uidFrom') or q_dict.get('ownerId')
+            params['qmsgId'] = q_dict.get('msgId') or q_dict.get('globalMsgId')
             params['qmsgCliId'] = q_dict.get('cliMsgId')
-            params['qmsgType'] = get_client_message_type(q_dict.get('msgType', 'webchat'))
+            params['qmsgType'] = get_client_message_type(str(q_dict.get('msgType') or q_dict.get('cliMsgType') or 'webchat'))
             params['qmsgTs'] = q_dict.get('ts')
             params['qmsgTTL'] = q_dict.get('ttl', 0)
-            content = q_dict.get('content')
+            content = q_dict.get('content') or q_dict.get('msg')
             params['qmsg'] = content if isinstance(content, str) else _prepare_qmsg(quote)
             if is_group:
                 params['qmsgAttach'] = json.dumps(_prepare_qmsg_attach(quote), separators=(',', ':'))
