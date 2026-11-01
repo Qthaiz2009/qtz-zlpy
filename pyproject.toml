@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qtz-zlpy"
+version = "1.0.0"
+description = "Modern Zalo API Client for Python supporting both sync and async"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "qtz siêu đẹp trai và siêu bá khí" }
+]
+keywords = ["zalo", "zalo-api", "zca-js", "zca-py", "qtz", "qtz-zlpy", "asyncio", "sync", "bot"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Chat",
+    "Topic :: Software Development :: Libraries :: Python Modules"
+]
+dependencies = [
+    "httpx>=0.25.0",
+    "websockets>=12.0",
+    "pycryptodome>=3.18.0",
+    "pillow>=10.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio"
+]
+
+[project.urls]
+Homepage = "https://github.com/Qthaiz2009/qtz-zlpy"
+Repository = "https://github.com/Qthaiz2009/qtz-zlpy"
+Documentation = "https://github.com/Qthaiz2009/qtz-zlpy#readme"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qtz"]

@@ -1,0 +1,130 @@
+from dataclasses import dataclass, field
+from typing import Any, Optional, Union
+from .enums import ThreadType, Urgency
+
+@dataclass
+class AttachmentContent:
+    title: str = ''
+    description: str = ''
+    href: str = ''
+    thumb: str = ''
+    childnumber: int = 0
+    action: str = ''
+    params: str = ''
+    type: str = ''
+    raw: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> 'AttachmentContent':
+        if not isinstance(data, dict):
+            return cls(raw={'value': data})
+        return cls(title=data.get('title', ''), description=data.get('description', ''), href=data.get('href', ''), thumb=data.get('thumb', ''), childnumber=int(data.get('childnumber', 0)), action=data.get('action', ''), params=data.get('params', ''), type=data.get('type', ''), raw=data)
+
+@dataclass
+class QuoteMessage:
+    owner_id: str = ''
+    cli_msg_id: int = 0
+    global_msg_id: int = 0
+    cli_msg_type: int = 0
+    ts: int = 0
+    msg: str = ''
+    attach: str = ''
+    from_d: str = ''
+    ttl: int = 0
+    raw: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Optional[dict[str, Any]]) -> Optional['QuoteMessage']:
+        if not data or not isinstance(data, dict):
+            return None
+        return cls(owner_id=str(data.get('ownerId', '')), cli_msg_id=int(data.get('cliMsgId', 0)), global_msg_id=int(data.get('globalMsgId', 0)), cli_msg_type=int(data.get('cliMsgType', 0)), ts=int(data.get('ts', 0)), msg=str(data.get('msg', '')), attach=str(data.get('attach', '')), from_d=str(data.get('fromD', '')), ttl=int(data.get('ttl', 0)), raw=data)
+
+@dataclass
+class Mention:
+    uid: str
+    pos: int
+    len: int
+    type: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {'uid': self.uid, 'pos': self.pos, 'len': self.len, 'type': self.type}
+
+@dataclass
+class Message:
+    msg_id: str
+    cli_msg_id: str
+    msg_type: str
+    author_id: str
+    thread_id: str
+    thread_type: ThreadType
+    content: Union[str, AttachmentContent, dict[str, Any]]
+    d_name: str = ''
+    timestamp: int = 0
+    is_self: bool = False
+    quote: Optional[QuoteMessage] = None
+    mentions: list[Mention] = field(default_factory=list)
+    raw_data: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def sender_id(self) -> str:
+        return self.author_id
+
+    @property
+    def author_name(self) -> str:
+        return self.d_name
+
+    @property
+    def is_group(self) -> bool:
+        return self.thread_type == ThreadType.Group
+
+    @property
+    def text(self) -> str:
+        if isinstance(self.content, str):
+            return self.content
+        if isinstance(self.content, AttachmentContent):
+            return self.content.title or self.content.description or ''
+        if isinstance(self.content, dict):
+            return str(self.content.get('title') or self.content.get('params') or '')
+        return ''
+
+@dataclass
+class UserMessage(Message):
+
+    def __init__(self, current_uid: str, data: dict[str, Any]):
+        author = str(data.get('uidFrom', ''))
+        target = str(data.get('idTo', ''))
+        is_self = author == current_uid
+        thread_id = target if is_self else author
+        raw_content = data.get('content')
+        if isinstance(raw_content, dict) and 'title' in raw_content:
+            content_obj = AttachmentContent.from_dict(raw_content)
+        else:
+            content_obj = raw_content if raw_content is not None else ''
+        quote_obj = QuoteMessage.from_dict(data.get('quote'))
+        d_name = str(data.get('dName') or data.get('displayName') or data.get('fromD') or data.get('senderName') or '')
+        super().__init__(msg_id=str(data.get('msgId', '')), cli_msg_id=str(data.get('cliMsgId', '')), msg_type=str(data.get('msgType', '')), author_id=author, thread_id=thread_id, thread_type=ThreadType.User, content=content_obj, d_name=d_name, timestamp=int(data.get('ts', 0)), is_self=is_self, quote=quote_obj, mentions=[], raw_data=data)
+
+@dataclass
+class GroupMessage(Message):
+
+    def __init__(self, current_uid: str, data: dict[str, Any]):
+        author = str(data.get('uidFrom', ''))
+        thread_id = str(data.get('idTo', ''))
+        is_self = author == current_uid
+        raw_content = data.get('content')
+        if isinstance(raw_content, dict) and 'title' in raw_content:
+            content_obj = AttachmentContent.from_dict(raw_content)
+        else:
+            content_obj = raw_content if raw_content is not None else ''
+        quote_obj = QuoteMessage.from_dict(data.get('quote'))
+        d_name = str(data.get('dName') or data.get('displayName') or data.get('fromD') or data.get('senderName') or '')
+        mentions_list: list[Mention] = []
+        for m in data.get('mentions') or []:
+            if isinstance(m, dict):
+                mentions_list.append(Mention(uid=str(m.get('uid', '')), pos=int(m.get('pos', 0)), len=int(m.get('len', 0)), type=int(m.get('type', 0))))
+        super().__init__(msg_id=str(data.get('msgId', '')), cli_msg_id=str(data.get('cliMsgId', '')), msg_type=str(data.get('msgType', '')), author_id=author, thread_id=thread_id, thread_type=ThreadType.Group, content=content_obj, d_name=d_name, timestamp=int(data.get('ts', 0)), is_self=is_self, quote=quote_obj, mentions=mentions_list, raw_data=data)
+QTZMessage = Message
+QuoteData = QuoteMessage
+MessageRecipient = dict
+MessageResponse = dict
+MultiMsgStyle = dict
