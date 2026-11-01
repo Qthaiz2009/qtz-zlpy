@@ -69,9 +69,17 @@ class Message:
     def sender_id(self) -> str:
         return self.author_id
 
+    @sender_id.setter
+    def sender_id(self, value: str) -> None:
+        self.author_id = value
+
     @property
     def author_name(self) -> str:
         return self.d_name
+
+    @author_name.setter
+    def author_name(self, value: str) -> None:
+        self.d_name = value
 
     @property
     def is_group(self) -> bool:
