@@ -99,10 +99,12 @@ class Message:
 class UserMessage(Message):
 
     def __init__(self, current_uid: str, data: dict[str, Any]):
-        author = str(data.get('uidFrom', ''))
-        target = str(data.get('idTo', ''))
-        is_self = author == current_uid
-        thread_id = target if is_self else author
+        curr_uid_str = str(current_uid or '').strip()
+        uid_from = str(data.get('uidFrom', '')).strip()
+        target = str(data.get('idTo', '')).strip()
+        is_self = (not uid_from) or (uid_from == '0') or (bool(curr_uid_str) and uid_from == curr_uid_str)
+        author = curr_uid_str if (is_self and curr_uid_str) else uid_from
+        thread_id = target if (is_self and target and target not in ('0', curr_uid_str)) else (target if is_self else author)
         raw_content = data.get('content')
         if isinstance(raw_content, dict) and 'title' in raw_content:
             content_obj = AttachmentContent.from_dict(raw_content)
@@ -116,9 +118,11 @@ class UserMessage(Message):
 class GroupMessage(Message):
 
     def __init__(self, current_uid: str, data: dict[str, Any]):
-        author = str(data.get('uidFrom', ''))
+        curr_uid_str = str(current_uid or '').strip()
+        uid_from = str(data.get('uidFrom', '')).strip()
+        is_self = (not uid_from) or (uid_from == '0') or (bool(curr_uid_str) and uid_from == curr_uid_str)
+        author = curr_uid_str if (is_self and curr_uid_str) else uid_from
         thread_id = str(data.get('idTo', ''))
-        is_self = author == current_uid
         raw_content = data.get('content')
         if isinstance(raw_content, dict) and 'title' in raw_content:
             content_obj = AttachmentContent.from_dict(raw_content)
