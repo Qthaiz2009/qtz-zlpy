@@ -1,5 +1,6 @@
 import asyncio
 import os
+import tempfile
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 import qtz
@@ -16,7 +17,7 @@ class TestAttachmentsUpload(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.api.http, 'post', new_callable=AsyncMock) as mock_post, patch.object(self.api.http, 'resolve_response', new_callable=AsyncMock) as mock_resolve:
             mock_post.return_value = MagicMock()
             mock_resolve.return_value = {'photoId': 'photo_mock_1', 'normalUrl': 'https://zalo.me/normal.png', 'hdUrl': 'https://zalo.me/hd.png', 'finished': 1}
-            tmp = '/tmp/test_qtz_img.png'
+            tmp = os.path.join(tempfile.gettempdir(), 'test_qtz_img.png')
             with open(tmp, 'wb') as f:
                 f.write(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4')
             try:
@@ -33,7 +34,7 @@ class TestAttachmentsUpload(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.api.http, 'post', new_callable=AsyncMock) as mock_post, patch.object(self.api.http, 'resolve_response', new_callable=AsyncMock) as mock_resolve:
             mock_post.return_value = MagicMock()
             mock_resolve.return_value = {'fileId': 'file_ws_123'}
-            tmp = '/tmp/test_qtz_file.txt'
+            tmp = os.path.join(tempfile.gettempdir(), 'test_qtz_file.txt')
             with open(tmp, 'wb') as f:
                 f.write(b'QTZ test file payload')
 
@@ -70,7 +71,7 @@ class TestAttachmentsUpload(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.api.http, 'post', new_callable=AsyncMock) as mock_post, patch.object(self.api.http, 'resolve_response', new_callable=AsyncMock) as mock_resolve:
             mock_post.return_value = MagicMock()
             mock_resolve.return_value = {'fileId': 'voice_ws_456'}
-            tmp = '/tmp/test_qtz_voice.aac'
+            tmp = os.path.join(tempfile.gettempdir(), 'test_qtz_voice.aac')
             with open(tmp, 'wb') as f:
                 f.write(b'fake aac payload')
 

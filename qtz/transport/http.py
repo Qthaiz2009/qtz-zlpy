@@ -17,9 +17,16 @@ class AsyncHttpClient:
         if self._client is None or self._client.is_closed:
             limits = httpx.Limits(max_keepalive_connections=30, max_connections=100, keepalive_expiry=60.0)
             timeout = httpx.Timeout(self.ctx.options.timeout)
-            proxies = self.ctx.options.proxy if self.ctx.options.proxy else None
+            proxy = self.ctx.options.proxy if self.ctx.options.proxy else None
             cookie_jar = getattr(self.ctx, 'cookie', None)
-            self._client = httpx.AsyncClient(limits=limits, timeout=timeout, proxy=proxies, cookies=cookie_jar, verify=True, follow_redirects=True)
+            kwargs = dict(limits=limits, timeout=timeout, cookies=cookie_jar, verify=True, follow_redirects=True)
+            if proxy:
+                try:
+                    self._client = httpx.AsyncClient(proxy=proxy, **kwargs)
+                except TypeError:
+                    self._client = httpx.AsyncClient(proxies=proxy, **kwargs)
+            else:
+                self._client = httpx.AsyncClient(**kwargs)
         return self._client
 
     def get_default_headers(self, origin: str='https://chat.zalo.me') -> dict[str, str]:

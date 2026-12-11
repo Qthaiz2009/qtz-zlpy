@@ -2,6 +2,15 @@ from dataclasses import dataclass, field
 from typing import Any, Optional, Union
 from .enums import ThreadType, Urgency
 
+
+def _to_int(value: Any, default: int = 0) -> int:
+    try:
+        if value is None or value == '':
+            return default
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
 @dataclass
 class AttachmentContent:
     title: str = ''
@@ -37,7 +46,7 @@ class QuoteMessage:
     def from_dict(cls, data: Optional[dict[str, Any]]) -> Optional['QuoteMessage']:
         if not data or not isinstance(data, dict):
             return None
-        return cls(owner_id=str(data.get('ownerId', '')), cli_msg_id=int(data.get('cliMsgId', 0)), global_msg_id=int(data.get('globalMsgId', 0)), cli_msg_type=int(data.get('cliMsgType', 0)), ts=int(data.get('ts', 0)), msg=str(data.get('msg', '')), attach=str(data.get('attach', '')), from_d=str(data.get('fromD', '')), ttl=int(data.get('ttl', 0)), raw=data)
+        return cls(owner_id=str(data.get('ownerId', '')), cli_msg_id=_to_int(data.get('cliMsgId')), global_msg_id=_to_int(data.get('globalMsgId')), cli_msg_type=_to_int(data.get('cliMsgType')), ts=_to_int(data.get('ts')), msg=str(data.get('msg', '')), attach=str(data.get('attach', '')), from_d=str(data.get('fromD', '')), ttl=_to_int(data.get('ttl')), raw=data)
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -19,7 +19,8 @@ class UsersAPI(BaseAPI):
             raise ZaloApiError('Thiếu ID người dùng')
         u_ids = [str(u) for u in (user_ids if isinstance(user_ids, list) else [user_ids])]
         f_map = [f'{u}_0' if '_' not in u else u for u in u_ids]
-        phonebook_ver = self.ctx.extra_ver.get('phonebook', 0) if hasattr(self.ctx, 'extra_ver') and self.ctx.extra_ver else 0
+        extra_ver = getattr(self.ctx, 'extra_ver', None)
+        phonebook_ver = extra_ver.get('phonebook', 0) if isinstance(extra_ver, dict) else 0
         params = {'phonebook_version': phonebook_ver, 'friend_pversion_map': f_map, 'avatar_size': avatar_size.value if isinstance(avatar_size, AvatarSize) else avatar_size, 'language': self.ctx.language, 'show_online_status': 1, 'imei': self.ctx.imei}
         base_profile = self.get_service_url('profile', 'https://tt-profile-wpa.chat.zalo.me')
         endpoint = f'{base_profile}/api/social/friend/getprofiles/v2'

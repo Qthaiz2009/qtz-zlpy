@@ -197,9 +197,16 @@ async def login_qr(ctx: Any, http: Any, qr_path: str='qr.png', callback: Optiona
     await qr_check_session(http)
     user_info = await qr_get_user_info(http)
     cookies_list = []
-    if hasattr(http, 'client') and hasattr(http.client, 'cookies'):
-        for c in http.client.cookies.jar:
-            cookies_list.append({'name': c.name, 'value': c.value, 'domain': c.domain, 'path': c.path, 'key': c.name})
+    client = getattr(http, '_client', None) or getattr(http, 'client', None)
+    if client is not None and getattr(client, 'cookies', None) is not None:
+        try:
+            for c in client.cookies.jar:
+                cookies_list.append({'name': c.name, 'value': c.value, 'domain': c.domain, 'path': c.path, 'key': c.name})
+        except Exception:
+            cookies_list = []
+    if not cookies_list:
+        for name, value in getattr(ctx, 'cookies', {}).items():
+            cookies_list.append({'name': name, 'value': value, 'key': name})
     result_data = {'cookies': cookies_list, 'userInfo': user_info.get('data', {}).get('info', {})}
     if callback:
         cb_payload = {'type': LoginQRCallbackEventType.GotLoginInfo, 'data': result_data}

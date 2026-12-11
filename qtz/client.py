@@ -70,6 +70,37 @@ def _normalize_cookies(cookies_raw: Union[str, Dict[str, Any], List[Dict[str, An
                     jar.set(str(name), str(val), domain='zalo.me', path=path)
     return jar
 
+def _resolve_message_ref(message: Any) -> Optional[tuple[Any, Any, Any, ThreadType]]:
+    """Resolve (msg_id, cli_msg_id, thread_id, thread_type) from a Message-like object or dict."""
+    if message is None:
+        return None
+    if isinstance(message, dict):
+        msg_id = message.get('msgId', message.get('msg_id'))
+        cli_msg_id = message.get('cliMsgId', message.get('cli_msg_id'))
+        thread_id = message.get('threadId', message.get('thread_id', message.get('idTo')))
+        thread_type = message.get('threadType', message.get('thread_type'))
+        if thread_type is None and message.get('grid'):
+            thread_type = ThreadType.Group
+    else:
+        msg_id = getattr(message, 'msg_id', None)
+        cli_msg_id = getattr(message, 'cli_msg_id', None)
+        thread_id = getattr(message, 'thread_id', None)
+        thread_type = getattr(message, 'thread_type', None)
+    if msg_id is None or cli_msg_id is None or thread_id is None:
+        return None
+    if isinstance(thread_type, str):
+        normalized = thread_type.strip().lower()
+        thread_type = ThreadType.Group if normalized in ('group', '1') else ThreadType.User
+    elif thread_type is None:
+        thread_type = ThreadType.User
+    else:
+        try:
+            thread_type = ThreadType(int(thread_type))
+        except (TypeError, ValueError):
+            thread_type = ThreadType.User
+    return (msg_id, cli_msg_id, thread_id, thread_type)
+
+
 class ZaloAPI:
 
     def __init__(self, ctx: ZaloContext, service_map: Optional[Dict[str, Any]]=None, ws_endpoints: Optional[List[str]]=None) -> None:
@@ -115,14 +146,19 @@ class ZaloAPI:
     async def send_sticker(self, sticker: Union[Sticker, Dict[str, Any]], thread_id: Union[str, int], thread_type: ThreadType=ThreadType.User) -> Dict[str, Any]:
         return await self.stickers.send_sticker(sticker, thread_id, thread_type)
 
-    async def add_reaction(self, reaction: Union[ReactionType, str], message: Any) -> Dict[str, Any]:
-        return await self.reactions.add_reaction(reaction, message)
+    async def add_reaction(self, reaction: Union[ReactionType, str], message: Any=None, cli_msg_id: Any=None, thread_id: Any=None, thread_type: ThreadType=ThreadType.User) -> Dict[str, Any]:
+        ref = _resolve_message_ref(message)
+        if ref is not None:
+            msg_id, cli_msg_id, thread_id, thread_type = ref
+        else:
+            msg_id = message
+        return await self.reactions.add_reaction(reaction, msg_id, cli_msg_id, thread_id, thread_type)
 
     async def undo_message(self, msg_id: Union[str, int], cli_msg_id: Union[str, int], thread_id: Union[str, int], thread_type: ThreadType=ThreadType.User) -> Dict[str, Any]:
-        return await self.messages.undo_message(msg_id, cli_msg_id, thread_id, thread_type)
+        return await self.messages.undo(msg_id, cli_msg_id, thread_id, thread_type)
 
-    async def delete_message(self, msg_id: Union[str, int], cli_msg_id: Union[str, int], thread_id: Union[str, int], thread_type: ThreadType=ThreadType.User, only_me: bool=True) -> Dict[str, Any]:
-        return await self.messages.delete_message(msg_id, cli_msg_id, thread_id, thread_type, only_me)
+    async def delete_message(self, msg_id: Union[str, int], cli_msg_id: Union[str, int], thread_id: Union[str, int], thread_type: ThreadType=ThreadType.User, only_me: bool=True, owner_id: Optional[Union[str, int]]=None) -> Dict[str, Any]:
+        return await self.messages.delete_message(msg_id, cli_msg_id, thread_id, thread_type, owner_id=owner_id, only_me=only_me)
 
     async def get_user_info(self, user_ids: Union[str, int, List[Union[str, int]]], avatar_size: AvatarSize=AvatarSize.Small) -> Dict[str, Any]:
         return await self.users.get_user_info(user_ids, avatar_size)
@@ -134,7 +170,7 @@ class ZaloAPI:
         return await self.groups.get_group_info(group_id)
 
     async def create_group(self, name: str, member_ids: List[Union[str, int]], avatar_source: Optional[Union[str, bytes]]=None) -> Dict[str, Any]:
-        return await self.groups.create_group(name, member_ids, avatar_source)
+        return await self.groups.create_group(member_ids, name, avatar_source)
 
     async def fetch_account_info(self) -> Dict[str, Any]:
         return await self.account.fetch_account_info()
@@ -227,8 +263,9 @@ def Client(sync: bool=False, options: Optional[ZaloOptions]=None, imei: Optional
         if cookie:
             if isinstance(cookie, str):
                 ctx.set_cookies_from_string(cookie)
-            else:
-                ctx.cookie = _normalize_cookies(cookie)
+            ctx.cookie = _normalize_cookies(cookie)
+            for jar_cookie in getattr(ctx.cookie, 'jar', []):
+                ctx.set_cookie(jar_cookie.name, jar_cookie.value)
         if sync:
             from .sync import SyncRunner, SyncZaloAPI
             runner = SyncRunner.get_instance()

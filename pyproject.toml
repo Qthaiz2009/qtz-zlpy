@@ -44,5 +44,9 @@ Homepage = "https://github.com/Qthaiz2009/qtz-zlpy"
 Repository = "https://github.com/Qthaiz2009/qtz-zlpy"
 Documentation = "https://github.com/Qthaiz2009/qtz-zlpy#readme"
 
+[tool.pytest]
+asyncio_mode = "auto"
+testpaths = ["tests/"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["qtz"]

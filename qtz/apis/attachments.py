@@ -148,9 +148,9 @@ class AttachmentsAPI(BaseAPI):
                             try:
                                 ws_data = await asyncio.wait_for(fut, timeout=20.0)
                                 if is_path:
-                                    checksum = get_md5_large_file(file_path_str, total_size).get('data', '')
+                                    checksum = get_md5_large_file(file_path_str, chunk_size).get('data', '')
                                 else:
-                                    checksum = get_md5_large_file(source, total_size).get('data', '')
+                                    checksum = get_md5_large_file(source, chunk_size).get('data', '')
                                 results.append({**file_data, **res_data, **ws_data, 'fileType': file_type, 'checksum': checksum})
                             except asyncio.TimeoutError:
                                 self.ctx.upload_callbacks.delete(file_id_str)
