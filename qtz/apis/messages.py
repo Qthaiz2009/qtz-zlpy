@@ -116,7 +116,7 @@ class MessagesAPI(BaseAPI):
             for idx, item in enumerate(uploaded):
                 file_type = item.get('fileType')
                 if file_type == 'image':
-                    params: Dict[str, Any] = {'photoId': item.get('photoId'), 'clientId': str(int(time.time() * 1000) + idx), 'desc': msg or '', 'width': item.get('width', 0), 'height': item.get('height', 0), 'rawUrl': item.get('normalUrl'), 'hdUrl': item.get('hdUrl'), 'thumbUrl': item.get('thumbUrl'), 'hdSize': str(item.get('hdSize', 0)), 'zsource': -1, 'ttl': ttl, 'jcp': '{"convertible":"jxl"}'}
+                    params: Dict[str, Any] = {'photoId': item.get('photoId'), 'clientId': str(int(time.time() * 1000) + idx), 'desc': msg or '', 'width': item.get('width', 0), 'height': item.get('height', 0), 'rawUrl': item.get('normalUrl'), 'hdUrl': item.get('hdUrl'), 'thumbUrl': item.get('thumbUrl'), 'hdSize': str(item.get('hdSize', 0)), 'zsource': -1, 'ttl': ttl, 'jcp': '{"convertible":"jxl", "is_original": 1}'}
                     if is_group:
                         params['grid'] = thread_id_str
                         params['oriUrl'] = item.get('normalUrl')
