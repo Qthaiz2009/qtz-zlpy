@@ -5,7 +5,7 @@ Standalone, high-performance Zalo API library for Python supporting both **async
 ## Installation
 
 ```bash
-pip install qtz-zlpy
+not public in pip yet.
 ```
 
 ## Quick Start
@@ -54,8 +54,7 @@ results = client.upload_attachment("path/to/image.png", thread_id="123456789", t
 
 ## Features
 
-- Seamless dual Async & Sync APIs (`Client(sync=True/False)`, `Zalo`, `SyncZalo`, `ZaloAPI`, `SyncZaloAPI`).
-- Full support for 100MB chunked attachment uploads (images, voice AAC/MP3, video, documents).
+- Support 2 type of running code (sync/asyncio)
+- Full support that can uoload large file(many type)
 - High-concurrency chunk uploads with WebSocket callback resolution.
-- Group and Direct message support, reactions, stickers, polls, boards, user info.
-- Modern, strictly lowercase `qtz` import namespace.
+- Support many zalo method.
